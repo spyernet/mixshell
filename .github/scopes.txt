@@ -31,5 +31,4 @@ utils
 
 assets
 i18n
-nix
 scripts

@@ -28,14 +28,14 @@ Item {
     readonly property real fadeAmount: 0.1
     property list<string> lyricList: Lyrics.lyrics
 
-    layer.enabled: true
+    layer.enabled: lyrics.opacity > 0
     layer.effect: Mask {
         maskSource: mask
 
         Rectangle {
             id: mask
 
-            layer.enabled: true
+            layer.enabled: root.layer.enabled
             visible: false
             implicitWidth: root.width
             implicitHeight: root.height

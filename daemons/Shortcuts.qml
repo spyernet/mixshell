@@ -17,8 +17,8 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
-        name: "nexus"
-        description: "Open nexus"
+        name: "settings"
+        description: "Open settings"
         onPressed: WindowFactory.create()
     }
 
@@ -144,7 +144,7 @@ Scope {
             WindowFactory.create();
         }
 
-        target: "nexus"
+        target: "settings"
     }
 
     InternalIpc.Handler {

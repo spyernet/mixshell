@@ -100,7 +100,7 @@ StackView {
     LoggingCategory {
         id: logCat
 
-        name: "mixshell.nexus"
+        name: "mixshell.settings"
         defaultLogLevel: LoggingCategory.Info
     }
 
