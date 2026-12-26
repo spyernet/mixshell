@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// MixShell — based on caelestia-shell (see NOTICE.md and DEPENDENCIES.md)
 //@ pragma Env QS_CRASHREPORT_URL=https://github.com/spyernet/mixshell/issues/new?template=crash.yml
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1

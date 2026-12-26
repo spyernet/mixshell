@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# MixShell — based on caelestia-shell (see NOTICE.md and DEPENDENCIES.md)
 cmake_minimum_required(VERSION 3.19)
 
 project(mixshell LANGUAGES CXX)

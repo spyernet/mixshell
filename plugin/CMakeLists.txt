@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# MixShell plugin build — see ../NOTICE.md and ../DEPENDENCIES.md for full dependency details.
 find_package(caelestia REQUIRED)
 caelestia_setup()
 caelestia_setup_warnings()
@@ -13,7 +15,28 @@ pkg_check_modules(Pipewire IMPORTED_TARGET libpipewire-0.3 REQUIRED)
 pkg_check_modules(Aubio IMPORTED_TARGET aubio REQUIRED)
 pkg_check_modules(Cava IMPORTED_TARGET libcava QUIET)
 if(NOT Cava_FOUND)
-    pkg_check_modules(Cava IMPORTED_TARGET cava REQUIRED)
+    pkg_check_modules(Cava IMPORTED_TARGET cava QUIET)
+endif()
+if(NOT Cava_FOUND)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libcava/cavacore.c")
+        message(STATUS "Using vendored libcava from plugin/3rdparty/libcava")
+        enable_language(C)
+        pkg_check_modules(FFTW3 IMPORTED_TARGET fftw3 REQUIRED)
+        add_library(caelestia-libcava STATIC
+            3rdparty/libcava/cavacore.c
+        )
+        target_include_directories(caelestia-libcava
+            PUBLIC
+                "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libcava/include"
+            PRIVATE
+                "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libcava"
+        )
+        target_link_libraries(caelestia-libcava PUBLIC PkgConfig::FFTW3 m)
+        set_target_properties(caelestia-libcava PROPERTIES POSITION_INDEPENDENT_CODE ON)
+        add_library(PkgConfig::Cava ALIAS caelestia-libcava)
+    else()
+        message(FATAL_ERROR "Neither system libcava/cava nor vendored plugin/3rdparty/libcava was found.")
+    endif()
 endif()
 include(cmake/sensorslib.cmake)
 
