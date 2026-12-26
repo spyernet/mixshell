@@ -813,7 +813,7 @@ Singleton {
     LoggingCategory {
         id: lc
 
-        name: "caelestia.qml.services.vpn"
+        name: "mixshell.qml.services.vpn"
         defaultLogLevel: LoggingCategory.Info
     }
 

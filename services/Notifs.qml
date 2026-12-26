@@ -59,7 +59,7 @@ Singleton {
         bodyMarkupSupported: true
         imageSupported: true
         persistenceSupported: true
-        extraHints: ["x-caelestia-actions"]
+        extraHints: ["x-mixshell-actions", "x-caelestia-actions"]
 
         onNotification: notif => store.add(notif, root.shouldShowPopup())
     }

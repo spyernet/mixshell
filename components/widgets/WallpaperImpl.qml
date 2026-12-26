@@ -88,9 +88,9 @@ Item {
 
         anchors.fill: parent
         playing: PersistentState.wallpaperPlaying && root.playing
-        unloadDelay: 10000
+        unloadDelay: 3000
         animate: false
-        layer.enabled: true
+        layer.enabled: root.transitionProgress < 1 || transitionAnim.running
 
         onReadyChanged: {
             if (ready && source === root.source)

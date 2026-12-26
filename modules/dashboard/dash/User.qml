@@ -147,7 +147,7 @@ Item {
 
         Loader {
             anchors.centerIn: parent
-            sourceComponent: SysInfo.isDefaultLogo ? caelestiaLogo : osLogo
+            sourceComponent: SysInfo.isDefaultLogo ? mixshellLogo : osLogo
         }
     }
 
@@ -164,7 +164,7 @@ Item {
     }
 
     Component {
-        id: caelestiaLogo
+        id: mixshellLogo
 
         Logo {
             implicitWidth: Tokens.sizes.dashboard.logoSize

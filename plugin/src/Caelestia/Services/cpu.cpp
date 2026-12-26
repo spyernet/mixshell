@@ -4,6 +4,7 @@
 #include <qregularexpression.h>
 
 #include <cmath>
+#include <cstdlib>
 
 #include "sensorslib.hpp"
 
@@ -41,22 +42,25 @@ void Cpu::readNameOnce() {
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return;
     }
-    const QByteArray data = f.readAll();
-    f.close();
 
-    static const QRegularExpression k_re(u"model name\\s*:\\s*(.+)"_s);
-    const auto match = k_re.match(QString::fromLatin1(data));
-    if (!match.hasMatch()) {
+    QByteArray line;
+    while (!(line = f.readLine()).isEmpty()) {
+        if (!line.startsWith("model name")) {
+            continue;
+        }
+        const qsizetype colon = line.indexOf(':');
+        if (colon < 0) {
+            continue;
+        }
+        const QString cleaned = cleanName(QString::fromLatin1(line.constData() + colon + 1).trimmed());
+        m_nameLoaded = true;
+        if (cleaned == m_name) {
+            return;
+        }
+        m_name = cleaned;
+        emit nameChanged();
         return;
     }
-
-    const QString cleaned = cleanName(match.captured(1));
-    m_nameLoaded = true;
-    if (cleaned == m_name) {
-        return;
-    }
-    m_name = cleaned;
-    emit nameChanged();
 }
 
 void Cpu::refreshPercentage() {
@@ -64,24 +68,26 @@ void Cpu::refreshPercentage() {
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return;
     }
-    const QByteArray data = f.readAll();
-    f.close();
 
-    static const QRegularExpression k_re(
-        u"^cpu\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)"_s);
-    const auto match = k_re.match(QString::fromLatin1(data));
-    if (!match.hasMatch()) {
+    const QByteArray line = f.readLine();
+    if (!line.startsWith("cpu ")) {
         return;
     }
 
+    const char* p = line.constData() + 4;
     quint64 total = 0;
     quint64 idle = 0;
-    for (int i = 1; i <= 7; ++i) {
-        const quint64 v = match.captured(i).toULongLong();
+    for (int i = 0; i < 7; ++i) {
+        char* end = nullptr;
+        const quint64 v = std::strtoull(p, &end, 10);
+        if (end == p) {
+            return;
+        }
         total += v;
-        if (i == 4 || i == 5) {
+        if (i == 3 || i == 4) {
             idle += v;
         }
+        p = end;
     }
 
     const quint64 totalDiff = total > m_lastTotal ? total - m_lastTotal : 0;

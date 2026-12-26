@@ -1,7 +1,8 @@
 #include "memory.hpp"
 
 #include <qfile.h>
-#include <qregularexpression.h>
+
+#include <cstdlib>
 
 namespace caelestia::shell::services {
 
@@ -27,24 +28,30 @@ void Memory::tick() {
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return;
     }
-    const QByteArray data = f.readAll();
-    f.close();
 
-    static const QRegularExpression k_reTotal(u"MemTotal: *(\\d+)"_s);
-    static const QRegularExpression k_reAvail(u"MemAvailable: *(\\d+)"_s);
-    const QString text = QString::fromLatin1(data);
+    bool hasTotal = false;
+    bool hasAvail = false;
+    quint64 totalKib = 0;
+    quint64 availKib = 0;
 
-    const auto totalMatch = k_reTotal.match(text);
-    const auto availMatch = k_reAvail.match(text);
-    if (!totalMatch.hasMatch() || !availMatch.hasMatch()) {
+    QByteArray line;
+    while (!(line = f.readLine()).isEmpty()) {
+        if (!hasTotal && line.startsWith("MemTotal:")) {
+            totalKib = std::strtoull(line.constData() + 9, nullptr, 10);
+            hasTotal = true;
+        } else if (!hasAvail && line.startsWith("MemAvailable:")) {
+            availKib = std::strtoull(line.constData() + 13, nullptr, 10);
+            hasAvail = true;
+        }
+        if (hasTotal && hasAvail) {
+            break;
+        }
+    }
+
+    if (!hasTotal || !hasAvail || totalKib == 0) {
         return;
     }
 
-    const quint64 totalKib = totalMatch.captured(1).toULongLong();
-    const quint64 availKib = availMatch.captured(1).toULongLong();
-    if (totalKib == 0) {
-        return;
-    }
     const quint64 usedKib = totalKib > availKib ? totalKib - availKib : 0;
 
     if (totalKib == m_lastTotal && usedKib == m_lastUsed) {

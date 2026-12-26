@@ -194,7 +194,7 @@ Scope {
     LoggingCategory {
         id: lc
 
-        name: "caelestia.qml.shortcuts"
+        name: "mixshell.qml.shortcuts"
         defaultLogLevel: LoggingCategory.Info
     }
 }

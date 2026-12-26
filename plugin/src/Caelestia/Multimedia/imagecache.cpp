@@ -15,7 +15,7 @@ namespace {
 
 constexpr unsigned k_minStep = 4;
 constexpr unsigned k_stepsPerOctave = 16;
-constexpr qint64 k_maxBytes = 512ll * 1024 * 1024;
+constexpr qint64 k_maxBytes = 256ll * 1024 * 1024;
 constexpr int k_version = 3;
 
 // Steps scale with the value so the excess stays within 1/k_stepsPerOctave of it

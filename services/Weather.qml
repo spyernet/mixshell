@@ -180,7 +180,7 @@ Singleton {
 
         const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=geocodejson&accept-language=${lang}`;
         const nominatimHeaders = {
-            "User-Agent": `caelestia-shell/${CUtils.version} (+https://github.com/caelestia-dots/shell)`
+            "User-Agent": `MixShell/${CUtils.version} (+https://github.com/spyernet/mixshell)`
         };
 
         Requests.get(nominatimUrl, text => {
@@ -215,7 +215,13 @@ Singleton {
         const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=${lang}&format=json`;
 
         Requests.get(url, text => {
-            const json = JSON.parse(text);
+            let json;
+            try {
+                json = JSON.parse(text);
+            } catch (error) {
+                console.warn(lc, `Unable to parse geocoding response: ${error}`);
+                return;
+            }
             if (json.results && json.results.length > 0) {
                 const result = json.results[0];
                 loc = result.latitude + "," + result.longitude;
@@ -233,8 +239,14 @@ Singleton {
             return;
 
         Requests.get(url, text => {
-            const json = JSON.parse(text);
-            if (!json.current || !json.daily)
+            let json;
+            try {
+                json = JSON.parse(text);
+            } catch (error) {
+                console.warn(lc, `Unable to parse weather response: ${error}`);
+                return;
+            }
+            if (!json.current || !json.daily?.sunrise?.[0] || !json.daily?.sunset?.[0] || !json.hourly?.time)
                 return;
 
             cc = {
@@ -414,7 +426,7 @@ Singleton {
     LoggingCategory {
         id: lc
 
-        name: "caelestia.qml.services.weather"
+        name: "mixshell.qml.services.weather"
         defaultLogLevel: LoggingCategory.Info
     }
 }

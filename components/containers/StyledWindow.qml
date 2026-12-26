@@ -16,7 +16,7 @@ PanelWindow {
     required property string name
     property int animType: StyledWindow.Fade
 
-    WlrLayershell.namespace: `caelestia-${name}`
+    WlrLayershell.namespace: `mixshell-${name}`
     color: "transparent"
 
     contentItem.Config.screen: screen.name
