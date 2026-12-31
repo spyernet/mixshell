@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="2D OS icon featuring a dynamic angled M with a circular core in a blue to light sky gradient">
+  <defs>
+    <!-- Unified blue to light sky gradient spanning the full icon -->
+    <linearGradient id="sky-grad" x1="44" y1="196" x2="212" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="48%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left angled wing of the M -->
+  <path
+    d="M44 192 L72 68 L100 106"
+    fill="none"
+    stroke="url(#sky-grad)"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Right angled wing of the M -->
+  <path
+    d="M212 192 L184 68 L156 106"
+    fill="none"
+    stroke="url(#sky-grad)"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Solid circular core suspended in the middle -->
+  <circle cx="128" cy="142" r="22" fill="url(#sky-grad)"/>
+</svg>

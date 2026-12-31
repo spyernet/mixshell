@@ -5,6 +5,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.utils
+import qs.services
 import qs.modules.bar.popouts as BarPopouts
 
 Item {
@@ -36,52 +37,46 @@ Item {
         (content.item as Bar)?.handleWheel(y, angleDelta);
     }
 
-    clip: true
-    visible: width > Config.border.thickness
-    implicitWidth: fullscreen ? 0 : Config.border.thickness
+    // One animated value: states/transitions could be interrupted mid-switch and leave stale sizes
+    property real thickness: shouldBeVisible ? contentWidth : Config.border.thickness
 
-    states: State {
-        name: "visible"
-        when: root.shouldBeVisible
-
-        PropertyChanges {
-            root.implicitWidth: root.contentWidth
-        }
+    Behavior on thickness {
+        Anim {}
     }
 
-    transitions: [
-        Transition {
-            from: ""
-            to: "visible"
+    clip: true
+    visible: MizenLayout.isHorizontal ? height > Config.border.thickness : width > Config.border.thickness
+    implicitWidth: fullscreen ? 0 : (MizenLayout.isHorizontal ? (screen?.width ?? 0) : thickness)
+    implicitHeight: fullscreen ? 0 : (MizenLayout.isHorizontal ? thickness : (screen?.height ?? 0))
 
-            Anim {
-                target: root
-                property: "implicitWidth"
-            }
-        },
-        Transition {
-            from: "visible"
-            to: ""
-
-            Anim {
-                target: root
-                property: "implicitWidth"
-                type: Anim.Emphasized
-            }
+    // Rebuild the bar on every position change so no layout geometry carries over
+    Connections {
+        function onBarPositionChanged(): void {
+            root.popouts.hasCurrent = false;
+            root.popouts.currentCenter = 0;
+            content.active = false;
+            content.active = Qt.binding(() => root.shouldBeVisible);
         }
-    ]
+
+        target: MizenLayout
+    }
 
     Loader {
         id: content
 
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        x: MizenLayout.barPosition === "left" ? root.width - width : 0
+        width: MizenLayout.isHorizontal ? root.width : root.contentWidth
+        height: MizenLayout.isHorizontal ? root.contentWidth : root.height
 
         active: root.shouldBeVisible
 
-        sourceComponent: Bar {
-            width: root.contentWidth
+        sourceComponent: barComponent
+    }
+
+    Component {
+        id: barComponent
+
+        Bar {
             screen: root.screen
             screenState: root.screenState
             popouts: root.popouts

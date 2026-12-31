@@ -15,7 +15,7 @@ Certain internal module identifiers (`Caelestia.*` QML URIs, `caelestia::` C++ n
 | Directory | Upstream Project | License |
 | --- | --- | --- |
 | `plugin/3rdparty/caelestia-lib/` | `caelestia-dots/lib` | GPL-3.0 (see `plugin/3rdparty/caelestia-lib/LICENSE`) |
-| `plugin/3rdparty/m3colours/` | `soramanew/m3colours` | See upstream repository (no separate LICENSE file in snapshot) |
+| `plugin/3rdparty/mizen-m3colours/` | Clean-room Mizen Material 3 colour utilities | Apache-2.0 (see `plugin/3rdparty/mizen-m3colours/LICENSE`) |
 | `plugin/3rdparty/m3shapes/` | `soramanew/m3shapes` | Apache-2.0 (see `plugin/3rdparty/m3shapes/LICENSE`) |
 | `plugin/3rdparty/libcava/` | `LukashonakV/cava` (`karlstav/cava` fork) | MIT (see `plugin/3rdparty/libcava/LICENSE`, © 2015 Karl Stavestrand) |
 | `plugin/3rdparty/rgbcx/` | `rgbcx` BC3 texture encoder | See `plugin/3rdparty/rgbcx/LICENSE` |

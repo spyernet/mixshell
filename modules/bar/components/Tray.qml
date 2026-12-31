@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
+import qs.services
 
 StyledRect {
     id: root
@@ -18,31 +19,34 @@ StyledRect {
     readonly property int spacing: Config.bar.tray.background ? Tokens.spacing.medium : Tokens.spacing.extraSmall
 
     property bool expanded
+    readonly property bool horizontal: MizenLayout.isHorizontal
 
+    // Length along the bar axis
     readonly property real nonAnimHeight: {
+        const length = horizontal ? layout.implicitWidth : layout.implicitHeight;
         if (!Config.bar.tray.compact)
-            return layout.implicitHeight + padding * 2;
+            return length + padding * 2;
         const pad = (Config.bar.tray.background ? Tokens.padding.extraSmall : 0) + padding;
         if (expanded)
-            return expandIcon.implicitHeight + layout.implicitHeight + spacing + pad;
-        return Math.max(Config.bar.tray.background ? width : 0, expandIcon.implicitHeight + pad);
+            return expandIcon.implicitHeight + length + spacing + pad;
+        return Math.max(Config.bar.tray.background ? Tokens.sizes.bar.innerWidth : 0, expandIcon.implicitHeight + pad);
     }
 
     clip: true
-    visible: height > 0
+    visible: nonAnimHeight > 0
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: nonAnimHeight
+    implicitWidth: horizontal ? nonAnimHeight : Tokens.sizes.bar.innerWidth
+    implicitHeight: horizontal ? Tokens.sizes.bar.innerWidth : nonAnimHeight
 
     color: Config.bar.tray.background && items.count > 0 ? Colours.tPalette.surfaceContainer : Qt.alpha(Colours.tPalette.surfaceContainer, 0)
     radius: Tokens.rounding.full
 
-    Column {
+    Grid {
         id: layout
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: root.padding
+        x: root.horizontal ? root.padding : (parent.width - width) / 2
+        y: root.horizontal ? (parent.height - height) / 2 : root.padding
+        columns: root.horizontal ? Math.max(1, items.count) : 1
         spacing: Tokens.spacing.small
 
         opacity: root.expanded || !Config.bar.tray.compact ? 1 : 0
@@ -89,8 +93,9 @@ StyledRect {
 
         asynchronous: true
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        x: root.horizontal ? parent.width - width : (parent.width - width) / 2
+        y: root.horizontal ? (parent.height - height) / 2 : parent.height - height
+        rotation: root.horizontal ? -90 : 0
 
         active: Config.bar.tray.compact && items.count > 0
 
@@ -121,6 +126,10 @@ StyledRect {
     }
 
     Behavior on implicitHeight {
+        Anim {}
+    }
+
+    Behavior on implicitWidth {
         Anim {}
     }
 }

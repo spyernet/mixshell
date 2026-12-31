@@ -21,15 +21,35 @@ StyledRect {
         return root.font.width(scale * 100).letterSpacing(scale).build();
     }
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: layout.implicitHeight + root.padding * 2
+    readonly property bool horizontal: MizenLayout.isHorizontal
+
+    implicitWidth: horizontal ? line.implicitWidth + Tokens.padding.medium * 2 : Tokens.sizes.bar.innerWidth
+    implicitHeight: horizontal ? Tokens.sizes.bar.innerWidth : layout.implicitHeight + root.padding * 2
 
     color: Config.bar.clock.background ? Colours.tPalette.surfaceContainer : Qt.alpha(Colours.tPalette.surfaceContainer, 0)
     radius: Tokens.rounding.full
 
+    StyledText {
+        id: line
+
+        anchors.centerIn: parent
+        visible: root.horizontal
+        text: {
+            let t = `${Time.hourStr}:${Time.minuteStr}`;
+            if (Config.bar.clock.showSeconds)
+                t += `:${Time.format("ss")}`;
+            if (Units.twelveHourClock)
+                t += ` ${Time.amPmStr.toLowerCase()}`;
+            return Config.bar.clock.showDate ? `${Time.format("ddd d")}  ${t}` : t;
+        }
+        font: root.font.build()
+        color: root.colour
+    }
+
     ColumnLayout {
         id: layout
 
+        visible: !root.horizontal
         anchors.centerIn: parent
         spacing: Tokens.spacing.extraSmall
 

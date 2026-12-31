@@ -5,6 +5,7 @@ import Caelestia.Blobs
 import Caelestia.Config
 import qs.components
 import qs.modules.bar as Bar
+import qs.services
 
 Item {
     id: root
@@ -17,6 +18,11 @@ Item {
     required property real borderThickness
     required property real borderRounding
     required property real sdfBorderOffset
+
+    readonly property real barLeft: MizenLayout.barPosition === "left" ? root.bar.implicitWidth : root.borderThickness
+    readonly property real barRight: MizenLayout.barPosition === "right" ? root.bar.implicitWidth : root.borderThickness
+    readonly property real barTop: root.borderThickness
+    readonly property real barBottom: MizenLayout.barPosition === "bottom" ? root.bar.implicitHeight : root.borderThickness
 
     readonly property alias dashboard: dashBg
     readonly property alias launcher: launcherBg
@@ -39,10 +45,10 @@ Item {
         anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
         group: blobGroup
         radius: root.borderRounding
-        borderLeft: root.bar.implicitWidth - anchors.margins - root.sdfBorderOffset
-        borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
-        borderTop: root.borderThickness - anchors.margins - root.sdfBorderOffset
-        borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
+        borderLeft: root.barLeft - anchors.margins - root.sdfBorderOffset
+        borderRight: root.barRight - anchors.margins - root.sdfBorderOffset
+        borderTop: root.barTop - anchors.margins - root.sdfBorderOffset
+        borderBottom: root.barBottom - anchors.margins - root.sdfBorderOffset
     }
 
     PanelBg {
@@ -64,7 +70,7 @@ Item {
 
         panel: root.panels.sessionWrapper
         deformAmount: 0.2
-        x: root.panels.sessionWrapper.x + root.panels.session.x + root.bar.implicitWidth
+        x: root.panels.sessionWrapper.x + root.panels.session.x + root.barLeft
         implicitWidth: root.panels.session.width
     }
 
@@ -72,8 +78,11 @@ Item {
         id: sidebarBg
 
         panel: root.panels.sidebar
-        deformAmount: 0.03
-        implicitHeight: panel.height * (1 / rawDeformMatrix.m22) + 2
+        deformAmount: MizenLayout.barPosition === "left" ? 0.03 : 0.0
+        implicitHeight: {
+            const m22 = rawDeformMatrix.m22;
+            return (MizenLayout.barPosition === "left" && m22 > 0.01) ? panel.height * (1 / m22) + 2 : panel.height;
+        }
         exclude: root.panels.sidebar.offsetScale > 0.08 ? [] : [utilsBg]
         bottomLeftRadius: Math.max(0, Math.min(1, root.panels.sidebar.offsetScale / 0.3)) * radius
     }
@@ -83,7 +92,7 @@ Item {
 
         panel: root.panels.osdWrapper
         deformAmount: 0.25
-        x: root.panels.osdWrapper.x + root.panels.osd.x + root.bar.implicitWidth
+        x: root.panels.osdWrapper.x + root.panels.osd.x + root.barLeft
         implicitWidth: root.panels.osd.width
     }
 
@@ -97,7 +106,7 @@ Item {
         id: utilsBg
 
         panel: root.panels.utilities
-        deformAmount: root.panels.sidebar.visible ? 0.1 : 0.15
+        deformAmount: MizenLayout.barPosition === "left" ? (root.panels.sidebar.visible ? 0.1 : 0.15) : 0.0
         exclude: root.panels.sidebar.offsetScale > 0.08 ? [] : [sidebarBg]
         topLeftRadius: Math.max(0, Math.min(1, root.panels.sidebar.offsetScale / 0.3)) * radius
     }
@@ -105,15 +114,19 @@ Item {
     PanelBg {
         id: popoutBg
 
-        // Extra width to prevent vertical movement deformation partially detaching panel from bar
-        property real extraWidth: root.panels.popouts.isDetached ? 0 : 0.2
+        readonly property bool onRight: MizenLayout.barPosition === "right"
+        readonly property bool onBottom: MizenLayout.barPosition === "bottom"
+        // Extra bleed toward bar edge to prevent deformation partially detaching panel from bar
+        property real extraSize: root.panels.popouts.isDetached ? 0 : 0.2
 
         panel: root.panels.popoutsWrapper
-        deformAmount: root.panels.popouts.isDetached ? 0.05 : root.panels.popouts.hasCurrent ? 0.15 : 0.1
-        x: root.panels.popoutsWrapper.x + root.panels.popouts.x + root.bar.implicitWidth - root.panels.popouts.width * extraWidth
-        implicitWidth: root.panels.popouts.width * (1 + extraWidth)
+        deformAmount: root.panels.popouts.isDetached ? 0.05 : (onRight || onBottom ? 0.0 : (root.panels.popouts.hasCurrent ? 0.15 : 0.1))
+        x: root.panels.popoutsWrapper.x + root.panels.popouts.x + root.barLeft - (root.panels.popouts.isDetached || onRight || onBottom ? 0 : root.panels.popouts.width * extraSize)
+        y: root.panels.popoutsWrapper.y + root.panels.popouts.y + root.barTop
+        implicitWidth: root.panels.popouts.width * (onBottom ? 1 : 1 + extraSize)
+        implicitHeight: root.panels.popouts.height * (onBottom ? 1 + extraSize : 1)
 
-        Behavior on extraWidth {
+        Behavior on extraSize {
             Anim {}
         }
     }
@@ -123,8 +136,8 @@ Item {
         property real deformAmount: 0.15
 
         group: blobGroup
-        x: panel.x + root.bar.implicitWidth
-        y: panel.y + root.borderThickness
+        x: panel.x + root.barLeft
+        y: panel.y + root.barTop
         implicitWidth: panel.width
         implicitHeight: panel.height
         radius: Tokens.rounding.extraLarge

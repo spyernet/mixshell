@@ -132,20 +132,45 @@ int main(int argc, char* argv[]) {
     const fs::path shellDir = fs::is_directory(shellShareDir) ? shellShareDir : bundleDir;
 
     if (shellOnly) {
-        const std::string qsExe = fileExistsInPath("qs") ? "qs" : (fileExistsInPath("quickshell") ? "quickshell" : "");
-        if (qsExe.empty()) {
-            std::cerr << "mix: quickshell ('qs') is not installed or not in PATH.\n";
+        std::string hostExe;
+        const fs::path bundledHost = bundleDir / "bin" / "mizenhost";
+        const char* homeEnv = std::getenv("HOME");
+        const fs::path homeHost = homeEnv ? fs::path(homeEnv) / ".local" / "bin" / "mizenhost" : fs::path();
+        if (::access(bundledHost.c_str(), X_OK) == 0)
+            hostExe = bundledHost.string();
+        else if (!homeHost.empty() && ::access(homeHost.c_str(), X_OK) == 0)
+            hostExe = homeHost.string();
+        else if (fileExistsInPath("mizenhost"))
+            hostExe = "mizenhost";
+
+        if (hostExe.empty()) {
+            std::cerr << "mix: mizenhost is not bundled, in ~/.local/bin, or in PATH.\n";
             return 1;
         }
+
+        // Ensure mizencore daemon is started before launching mizenhost.
+        const fs::path bundledCore = bundleDir / "bin" / "mizencore";
+        const fs::path homeCore = homeEnv ? fs::path(homeEnv) / ".local" / "bin" / "mizencore" : fs::path();
+        std::string coreExe;
+        if (::access(bundledCore.c_str(), X_OK) == 0)
+            coreExe = bundledCore.string();
+        else if (!homeCore.empty() && ::access(homeCore.c_str(), X_OK) == 0)
+            coreExe = homeCore.string();
+        else if (fileExistsInPath("mizencore"))
+            coreExe = "mizencore";
+        if (!coreExe.empty()) {
+            ::setenv("MIZENCORE_BIN", coreExe.c_str(), 0);
+        }
+
         std::vector<char*> execArgs;
-        execArgs.push_back(const_cast<char*>(qsExe.c_str()));
+        execArgs.push_back(const_cast<char*>(hostExe.c_str()));
         execArgs.push_back(const_cast<char*>("-p"));
         execArgs.push_back(const_cast<char*>(shellDir.c_str()));
         for (auto& a : extraArgs)
             execArgs.push_back(a.data());
         execArgs.push_back(nullptr);
         ::execvp(execArgs[0], execArgs.data());
-        std::cerr << "mix: failed to exec " << qsExe << ": " << std::strerror(errno) << "\n";
+        std::cerr << "mix: failed to exec " << hostExe << ": " << std::strerror(errno) << "\n";
         return 127;
     }
 

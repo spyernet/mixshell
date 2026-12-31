@@ -13,10 +13,12 @@ import qs.modules.bar.components.status
 StyledRect {
     id: root
 
+    property ScreenState screenState
     property color colour: Colours.palette.secondary
     readonly property alias items: iconColumn
 
     readonly property int spacing: Tokens.spacing.medium / 2
+    readonly property bool horizontal: MizenLayout.isHorizontal
 
     // Index of the first/last entry that isn't collapsed, for edge margin gating
     readonly property int firstPresent: {
@@ -45,18 +47,18 @@ StyledRect {
     radius: Tokens.rounding.full
 
     clip: true
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: iconColumn.implicitHeight + Tokens.padding.medium * 2
+    implicitWidth: horizontal ? iconColumn.implicitWidth + Tokens.padding.medium * 2 : Tokens.sizes.bar.innerWidth
+    implicitHeight: horizontal ? Tokens.sizes.bar.innerWidth : iconColumn.implicitHeight + Tokens.padding.medium * 2
 
-    ColumnLayout {
+    GridLayout {
         id: iconColumn
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Tokens.padding.medium
-
-        spacing: 0
+        x: root.horizontal ? Tokens.padding.medium : 0
+        y: root.horizontal ? (parent.height - height) / 2 : parent.height - height - Tokens.padding.medium
+        width: root.horizontal ? implicitWidth : parent.width
+        columns: root.horizontal ? 100 : 1
+        rowSpacing: 0
+        columnSpacing: 0
 
         Repeater {
             model: ScriptModel {
@@ -145,6 +147,41 @@ StyledRect {
                 }
             }
         }
+
+        Item {
+            readonly property string name: "quickSettings"
+
+            visible: root.horizontal
+            Layout.leftMargin: root.horizontal ? Math.round(root.spacing / 2) : 0
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: visible ? qsIcon.implicitWidth : 0
+            implicitHeight: visible ? qsIcon.implicitHeight : 0
+
+            MaterialIcon {
+                id: qsIcon
+
+                anchors.centerIn: parent
+                animate: true
+                text: "tune"
+                color: root.colour
+                fontStyle: Tokens.font.icon.medium
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -Tokens.padding.small
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    if (root.screenState)
+                        root.screenState.sidebar = true;
+                }
+                onClicked: {
+                    if (root.screenState)
+                        root.screenState.sidebar = !root.screenState.sidebar;
+                }
+            }
+        }
     }
 
     component EntryWrapper: Item {
@@ -157,9 +194,11 @@ StyledRect {
         default property Item item
         property string name: modelData.id.toLowerCase()
 
-        Layout.topMargin: Math.round(topGap)
-        Layout.bottomMargin: Math.round(bottomGap)
-        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: root.horizontal ? 0 : Math.round(topGap)
+        Layout.bottomMargin: root.horizontal ? 0 : Math.round(bottomGap)
+        Layout.leftMargin: root.horizontal ? Math.round(topGap) : 0
+        Layout.rightMargin: root.horizontal ? Math.round(bottomGap) : 0
+        Layout.alignment: root.horizontal ? Qt.AlignVCenter : Qt.AlignHCenter
 
         implicitWidth: item?.implicitWidth ?? 0
         implicitHeight: item?.implicitHeight ?? 0

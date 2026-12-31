@@ -58,6 +58,8 @@ ConnectedRect {
         SplitButton {
             id: splitButton
 
+            Layout.preferredWidth: implicitWidth
+            Layout.alignment: Qt.AlignVCenter
             type: SplitButton.Tonal
             stateLayer.onClicked: splitButton.expanded = !splitButton.expanded
             menu.onItemSelected: item => root.selected(item)

@@ -1,9 +1,14 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
+import qs.components
+import qs.components.controls
 import qs.modules.nexus.common
+import qs.services
 
 PageBase {
     id: root
@@ -17,9 +22,131 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        // Behaviour
+        // Layout
         SectionHeader {
             first: true
+            text: Tr.tr("Layout")
+        }
+
+        ConnectedRect {
+            first: true
+            Layout.fillWidth: true
+            implicitHeight: posCol.implicitHeight + Tokens.padding.medium * 2
+
+            ColumnLayout {
+                id: posCol
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                anchors.leftMargin: Tokens.padding.largeIncreased
+                anchors.rightMargin: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.small
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Position")
+                        font: Tokens.font.body.small
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Screen edge for the taskbar / dock")
+                        color: Colours.palette.outline
+                        font: Tokens.font.label.small
+                        elide: Text.ElideRight
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.extraSmall
+
+                    Repeater {
+                        model: [
+                            { id: "left", label: Tr.tr("Left"), icon: "dock_to_left" },
+                            { id: "right", label: Tr.tr("Right"), icon: "dock_to_right" },
+                            { id: "bottom", label: Tr.tr("Bottom"), icon: "dock_to_bottom" }
+                        ]
+
+                        delegate: StyledRect {
+                            id: posPill
+                            required property var modelData
+                            readonly property bool selected: MizenLayout.barPosition === modelData.id
+
+                            Layout.fillWidth: true
+                            implicitHeight: 34
+                            radius: Tokens.rounding.medium
+                            color: selected ? Colours.palette.primary : Colours.tPalette.surfaceContainerHigh
+
+                            StateLayer {
+                                radius: parent.radius
+                                color: posPill.selected ? Colours.palette.onPrimary : Colours.palette.onSurface
+                                onClicked: MizenLayout.setBarPosition(posPill.modelData.id)
+                            }
+
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                MaterialIcon {
+                                    text: posPill.modelData.icon
+                                    color: posPill.selected ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
+                                    fontStyle: Tokens.font.icon.small
+                                }
+
+                                StyledText {
+                                    text: posPill.modelData.label
+                                    color: posPill.selected ? Colours.palette.onPrimary : Colours.palette.onSurface
+                                    font: Tokens.font.label.medium
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        StepperRow {
+            label: Tr.tr("App icon size")
+            subtext: Tr.tr("Size of dock icons in pixels")
+            value: MizenLayout.dockIconSize
+            from: 24
+            to: 44
+            stepSize: 2
+            onMoved: v => MizenLayout.setDockIconSize(v)
+        }
+
+        StepperRow {
+            label: Tr.tr("Preview width")
+            subtext: Tr.tr("Width of hover window previews")
+            value: MizenLayout.previewWidth
+            from: 180
+            to: 360
+            stepSize: 10
+            onMoved: v => MizenLayout.setPreviewWidth(v)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Window count badge")
+            subtext: Tr.tr("Show count when an app has multiple windows")
+            checked: MizenLayout.showWindowCountBadge
+            onToggled: MizenLayout.setShowWindowCountBadge(checked)
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Pinned app indicator")
+            subtext: Tr.tr("Show corner dot on pinned sidebar icons")
+            checked: MizenLayout.showPinnedDots
+            onToggled: MizenLayout.setShowPinnedDots(checked)
+        }
+
+        // Behaviour
+        SectionHeader {
             text: Tr.tr("Behaviour")
         }
 

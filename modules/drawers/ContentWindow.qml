@@ -83,15 +83,15 @@ StyledWindow {
     Region {
         id: emptyRegion
 
-        x: panels.notifications.x + bar.implicitWidth
-        y: panels.notifications.y + root.borderThickness
+        x: panels.notifications.x + blobs.barLeft
+        y: panels.notifications.y + blobs.barTop
         width: panels.notifications.width
         height: panels.notifications.height
 
         Region {
             x: root.width - width
-            y: panels.osdWrapper.y + root.borderThickness
-            width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + root.borderThickness
+            y: panels.osdWrapper.y + blobs.barTop
+            width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + blobs.barRight
             height: panels.osd.height
         }
     }
@@ -218,8 +218,11 @@ StyledWindow {
         BarWrapper {
             id: bar
 
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
+            // Explicit geometry: toggling anchors to undefined leaves stale sizes behind
+            x: MizenLayout.barPosition === "right" ? parent.width - width : 0
+            y: MizenLayout.isHorizontal ? parent.height - height : 0
+            width: MizenLayout.isHorizontal ? parent.width : implicitWidth
+            height: MizenLayout.isHorizontal ? implicitHeight : parent.height
 
             screen: root.screen
             screenState: root.screenState

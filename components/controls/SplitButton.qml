@@ -4,7 +4,7 @@ import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
 
-Row {
+Item {
     id: root
 
     enum Type {
@@ -20,6 +20,7 @@ Row {
     property string fallbackIcon
     property string fallbackText
     property real minLeftWidth
+    property real spacing: Math.floor(Tokens.spacing.extraSmall / 2)
 
     property alias menuItems: menu.items
     property alias active: menu.active
@@ -36,9 +37,15 @@ Row {
     property color disabledColour: Qt.alpha(Colours.palette.onSurface, 0.1)
     property color disabledTextColour: Qt.alpha(Colours.palette.onSurface, 0.38)
 
-    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
+    implicitWidth: buttonRow.implicitWidth
+    implicitHeight: buttonRow.implicitHeight
 
-    StyledRect {
+    Row {
+        id: buttonRow
+
+        spacing: root.spacing
+
+        StyledRect {
         radius: implicitHeight / 2 * Math.min(1, Tokens.rounding.scale)
         topRightRadius: Tokens.rounding.medium / 2
         bottomRightRadius: Tokens.rounding.medium / 2
@@ -138,6 +145,7 @@ Row {
         Behavior on rad {
             Anim {}
         }
+    }
     }
 
     Menu {

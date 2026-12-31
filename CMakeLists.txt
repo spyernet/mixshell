@@ -12,7 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(ENABLE_MODULES "plugin;shell" CACHE STRING "Modules to build/install")
 set(INSTALL_QMLDIR "${CMAKE_INSTALL_LIBDIR}/qt6/qml" CACHE STRING "QML install dir")
-set(INSTALL_QSCONFDIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/quickshell/mixshell" CACHE STRING "Quickshell config install dir")
+set(INSTALL_QSCONFDIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/mixshell" CACHE STRING "MixShell config install dir")
 
 if("plugin" IN_LIST ENABLE_MODULES)
     add_subdirectory(plugin)

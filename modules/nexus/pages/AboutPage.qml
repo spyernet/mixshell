@@ -15,8 +15,18 @@ PageBase {
     // Plugin support is not wired up yet; always 0 for now
     readonly property int pluginCount: 0
 
-    property string quickshellVersion
     property string cliVersion
+
+    readonly property var mizenApps: [
+        { name: "MizenCore", meta: "v0.1.0 · Proprietary" },
+        { name: "MizenGo", meta: "v0.1.0 · Proprietary" },
+        { name: "MizenBar", meta: "v0.1.0 · Proprietary" },
+        { name: "MixLock", meta: "v0.1.0 · Proprietary" },
+        { name: "Mizen Music", meta: "v0.1.0 · Proprietary" },
+        { name: "MizenCenter", meta: "v0.1.0 · Proprietary" },
+        { name: "Mizen Start", meta: "Proprietary" },
+        { name: "Mizen Autopilot", meta: "Proprietary · Apache-2.0" }
+    ]
 
     title: Tr.tr("About")
 
@@ -25,15 +35,6 @@ PageBase {
         anchors.top: parent.top
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
-
-        // e.g. "Quickshell 0.3.0 (revision ...)"
-        Process {
-            running: true
-            command: ["quickshell", "--version"]
-            stdout: StdioCollector {
-                onStreamFinished: root.quickshellVersion = text.trim().split(" ")[1] ?? ""
-            }
-        }
 
         // Parsed from the MixShell CLI if installed; the sh wrapper avoids a
         // warning when the (optional) CLI isn't installed
@@ -62,10 +63,15 @@ PageBase {
                 width: parent.width - Tokens.padding.largeIncreased * 2
                 spacing: Tokens.spacing.small
 
-                AnimatedLogo {
+                Image {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: implicitWidth
-                    Layout.preferredHeight: implicitHeight
+                    Layout.preferredWidth: 88
+                    Layout.preferredHeight: 88
+                    source: Qt.resolvedUrl("../../../assets/mizen-logos/mizen-logo.svg")
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize.width: 256
+                    sourceSize.height: 256
+                    smooth: true
                 }
 
                 StyledText {
@@ -101,13 +107,8 @@ PageBase {
         }
 
         InfoRow {
-            label: Tr.tr("Distro")
-            value: SysInfo.osPrettyName || SysInfo.osName
-        }
-
-        InfoRow {
-            label: Tr.tr("Kernel")
-            value: SysInfo.kernel
+            label: Tr.tr("OS")
+            value: "MizenOS"
         }
 
         InfoRow {
@@ -125,7 +126,7 @@ PageBase {
         InfoRow {
             first: true
             label: Tr.trCtx("Shell", "the caelestia shell itself, not a unix shell")
-            value: CUtils.version || "…"
+            value: CUtils.version ? `v${CUtils.version} · GPL-3.0` : "GPL-3.0"
         }
 
         InfoRow {
@@ -134,14 +135,28 @@ PageBase {
         }
 
         InfoRow {
-            label: "Quickshell"
-            value: root.quickshellVersion || "…"
-        }
-
-        InfoRow {
             last: true
             label: "Qt"
             value: CUtils.qtVersion || "…"
+        }
+
+        // Mizen OS Apps
+        SectionHeader {
+            text: Tr.tr("Mizen OS Apps")
+        }
+
+        Repeater {
+            model: root.mizenApps
+
+            InfoRow {
+                required property var modelData
+                required property int index
+
+                first: index === 0
+                last: index === root.mizenApps.length - 1
+                label: modelData.name
+                value: modelData.meta
+            }
         }
 
         // Plugins
@@ -154,6 +169,24 @@ PageBase {
             last: true
             label: Tr.tr("Loaded plugins")
             value: root.pluginCount.toString()
+        }
+
+        // Licenses
+        SectionHeader {
+            text: Tr.tr("Licenses")
+        }
+
+        InfoRow {
+            first: true
+            last: true
+            label: Tr.tr("Third-Party Notices")
+            value: Tr.tr("Open THIRD_PARTY_NOTICES.md")
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Qt.openUrlExternally(Qt.resolvedUrl("../../../../../licenses/THIRD_PARTY_NOTICES.md"))
+            }
         }
     }
 }

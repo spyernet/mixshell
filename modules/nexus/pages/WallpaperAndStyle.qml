@@ -6,6 +6,7 @@ import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Scheme
+import Caelestia.State
 import qs.components
 import qs.components.controls
 import qs.components.widgets
@@ -116,6 +117,16 @@ PageBase {
             text: Tr.tr("Display wallpaper")
             checked: Config.background.wallpaperEnabled
             onToggled: GlobalConfig.background.wallpaperEnabled = checked
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            text: Tr.tr("Live wallpaper playback")
+            subtext: Tr.tr("Play animated GIF, MP4, WebM, and video wallpapers")
+            disabled: !Config.background.wallpaperEnabled
+            checked: PersistentState.wallpaperPlaying
+            onToggled: PersistentState.wallpaperPlaying = checked
         }
 
         ToggleRow {

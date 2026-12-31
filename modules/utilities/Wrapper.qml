@@ -58,8 +58,8 @@ Item {
 
             Anim {
                 property: "sidebarLerp"
-                duration: Tokens.anim.durations.expressiveDefaultSpatial / 2
-                easing: Tokens.anim.standardAccel
+                duration: Tokens.anim.durations.expressiveDefaultSpatial
+                easing: Tokens.anim.expressiveDefaultSpatial
             }
         },
         Transition {
@@ -67,8 +67,8 @@ Item {
 
             Anim {
                 property: "sidebarLerp"
-                duration: Tokens.anim.durations.expressiveDefaultSpatial / 2
-                easing: Tokens.anim.standardDecel
+                duration: Tokens.anim.durations.expressiveDefaultSpatial
+                easing: Tokens.anim.expressiveDefaultSpatial
             }
         }
     ]

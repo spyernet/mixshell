@@ -38,6 +38,8 @@ LazyLoader {
     FloatingWindow {
         id: root
 
+        property bool wasVisible: false
+
         property DialogState dState: DialogState {
             cwd: loader.initialDir
             nameFilters: loader.nameFilters
@@ -77,6 +79,8 @@ LazyLoader {
         title: loader.title
 
         Component.onCompleted: {
+            if (visible)
+                wasVisible = true;
             if (dState.save) {
                 if (loader.initialName)
                     search.selectName(loader.initialName);
@@ -85,7 +89,9 @@ LazyLoader {
         }
 
         onVisibleChanged: {
-            if (!visible)
+            if (visible)
+                wasVisible = true;
+            else if (wasVisible)
                 dState.rejected();
         }
 

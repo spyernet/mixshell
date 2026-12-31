@@ -6,6 +6,7 @@ import qs.components
 import qs.components.controls
 import qs.modules.bar as Bar
 import qs.modules.bar.popouts as BarPopouts
+import qs.services
 
 CustomMouseArea {
     id: root
@@ -24,22 +25,55 @@ CustomMouseArea {
     property bool utilitiesShortcutActive
     property bool sidebarShortcutActive
 
+    readonly property bool onRight: MizenLayout.barPosition === "right"
+    readonly property bool onBottom: MizenLayout.isHorizontal
+    readonly property real panelsLeft: MizenLayout.barPosition === "left" ? bar.implicitWidth : borderThickness
+    readonly property real rightInset: onRight ? bar.implicitWidth : 0
+
+    function inBar(x: real, y: real): bool {
+        if (onBottom)
+            return y > height - bar.implicitHeight;
+        return onRight ? x > width - bar.implicitWidth : x < bar.implicitWidth;
+    }
+
+    function nearBarEdge(x: real, y: real): bool {
+        if (onBottom)
+            return y > height - Math.max(Config.border.minThickness, bar.implicitHeight);
+        return onRight ? x > width - bar.clampedWidth : x < bar.clampedWidth;
+    }
+
+    function inPopout(x: real, y: real): bool {
+        const panel = panels.popoutsWrapper;
+        if (onBottom)
+            return y >= borderThickness + panel.y && withinPanelWidth(panel, x, y);
+        if (onRight)
+            return x >= panelsLeft + panel.x && withinPanelHeight(panel, x, y);
+        return inLeftPanel(panel, x, y);
+    }
+
+    function inSidebarTrigger(x: real): bool {
+        const edge = width - rightInset;
+        return x > Math.min(edge - Config.border.minThickness, panelsLeft + panels.sidebar.x) && (!onRight || x <= edge);
+    }
+
     function withinPanelHeight(panel: Item, x: real, y: real): bool {
         const panelY = root.borderThickness + panel.y;
         return y >= panelY - Config.border.rounding && y <= panelY + panel.height + Config.border.rounding;
     }
 
     function withinPanelWidth(panel: Item, x: real, y: real): bool {
-        const panelX = bar.implicitWidth + panel.x;
+        const panelX = panelsLeft + panel.x;
         return x >= panelX - Config.border.rounding && x <= panelX + panel.width + Config.border.rounding;
     }
 
     function inLeftPanel(panel: Item, x: real, y: real): bool {
-        return x < bar.implicitWidth + panel.x + panel.width && withinPanelHeight(panel, x, y);
+        return x < panelsLeft + panel.x + panel.width && withinPanelHeight(panel, x, y);
     }
 
     function inRightPanel(panel: Item, x: real, y: real): bool {
-        return x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panel.x) && withinPanelHeight(panel, x, y);
+        const edge = width - rightInset;
+        // With the bar on the right, hovering the bar must not open closed (zero width) panels
+        return x > Math.min(edge - Config.border.minThickness, panelsLeft + panel.x) && (!onRight || x <= edge || panel.width > 0) && withinPanelHeight(panel, x, y);
     }
 
     function inTopPanel(panel: Item, x: real, y: real): bool {
@@ -49,14 +83,19 @@ CustomMouseArea {
 
     function inBottomPanel(panel: Item, x: real, y: real, isCorner = false): bool {
         const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0)); // qmllint disable missing-property
-        return y > height - Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
+        // With a bottom bar, closed panels trigger from a strip just above it, not from the bar itself
+        const closed = onBottom && panelHeight <= 0;
+        if (closed && inBar(x, y))
+            return false;
+        const base = onBottom ? bar.implicitHeight + (closed ? Config.border.minThickness : 0) : Config.border.thickness;
+        return y > height - Math.max(Config.border.minThickness, base + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
     }
 
     function onWheel(event: WheelEvent): void {
         if (fullscreen)
             return;
-        if (event.x < bar.implicitWidth) {
-            bar.handleWheel(event.y, event.angleDelta);
+        if (inBar(event.x, event.y)) {
+            bar.handleWheel(onBottom ? event.x : event.y, event.angleDelta);
         }
     }
 
@@ -64,7 +103,13 @@ CustomMouseArea {
     acceptedButtons: fullscreen ? Qt.NoButton : Qt.AllButtons
     hoverEnabled: true
 
-    onPressed: event => dragStart = Qt.point(event.x, event.y)
+    onPressed: event => {
+        dragStart = Qt.point(event.x, event.y);
+        if (popouts.hasCurrent && popouts.currentName === "activewindow" && popouts.appPopoutMode === "menu" && !inBar(event.x, event.y) && !inPopout(event.x, event.y)) {
+            popouts.hasCurrent = false;
+            popouts.appPopoutMode = "preview";
+        }
+    }
     onContainsMouseChanged: {
         if (!containsMouse) {
             // Only hide if not activated by shortcut
@@ -79,7 +124,7 @@ CustomMouseArea {
             if (!utilitiesShortcutActive)
                 screenState.utilities = false;
 
-            if (!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) {
+            if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !(popouts.currentName === "activewindow" && popouts.appPopoutMode === "menu")) {
                 popouts.hasCurrent = false;
                 bar.closeTray();
             }
@@ -107,14 +152,15 @@ CustomMouseArea {
         }
 
         // Show bar in non-exclusive mode on hover
-        if (!screenState.bar && Config.bar.showOnHover && x < bar.clampedWidth)
+        if (!screenState.bar && Config.bar.showOnHover && nearBarEdge(x, y))
             bar.isHovered = true;
 
         // Show/hide bar on drag
-        if (pressed && dragStart.x < bar.clampedWidth) {
-            if (dragX > Config.bar.dragThreshold)
+        if (pressed && nearBarEdge(dragStart.x, dragStart.y)) {
+            const inward = onBottom ? -dragY : onRight ? -dragX : dragX;
+            if (inward > Config.bar.dragThreshold)
                 screenState.bar = true;
-            else if (dragX < -Config.bar.dragThreshold)
+            else if (inward < -Config.bar.dragThreshold)
                 screenState.bar = false;
         }
 
@@ -133,12 +179,12 @@ CustomMouseArea {
                 root.panels.osd.hovered = true;
             }
 
-            const showSidebar = pressed && dragStart.x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x);
+            const showSidebar = pressed && inSidebarTrigger(dragStart.x);
 
-            // Show sidebar on hover (top-right corner, bounded by notification panel height)
-            if (Config.sidebar.showOnHover && Config.sidebar.enabled) {
+            // Show sidebar on hover (top-right corner, disabled in bottom mode where quick settings icon triggers it)
+            if (!onBottom && Config.sidebar.showOnHover && Config.sidebar.enabled) {
                 const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x) && y <= sidebarTriggerY;
+                const showSidebarHover = inSidebarTrigger(x) && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar)
                     screenState.sidebar = true;
             }
@@ -158,7 +204,7 @@ CustomMouseArea {
                 screenState.sidebar = true;
             }
         } else {
-            const outOfSidebar = x < width - panels.sidebar.width * (1 - panels.sidebar.offsetScale);
+            const outOfSidebar = x < width - rightInset - panels.sidebar.width * (1 - panels.sidebar.offsetScale);
             // Show osd on hover
             const inOsdArea = outOfSidebar && inRightPanel(panels.osdWrapper, x, y);
             const showOsd = inOsdArea && (Config.osd.showOnHover || screenState.osd);
@@ -181,15 +227,16 @@ CustomMouseArea {
                     screenState.session = false;
             }
 
-            // Show/hide sidebar on hover
+            // Show/hide sidebar on hover (in bottom mode, opening is restricted to quick settings icon)
             if (Config.sidebar.showOnHover && Config.sidebar.enabled && !pressed) {
                 const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x) && y <= sidebarTriggerY;
+                const showSidebarHover = !onBottom && inSidebarTrigger(x) && y <= sidebarTriggerY;
+                const inSidebarArea = inRightPanel(panels.sidebar, x, y) || inRightPanel(panels.sessionWrapper, x, y) || inRightPanel(panels.utilities, x, y);
+                const inQuickSettingsBar = onBottom && inBar(x, y);
                 if (showSidebarHover && !screenState.sidebar) {
                     screenState.sidebar = true;
                 } else if (!sidebarShortcutActive) {
-                    const inSidebarArea = inRightPanel(panels.sidebar, x, y) || inRightPanel(panels.sessionWrapper, x, y) || inRightPanel(panels.utilities, x, y);
-                    if (!inSidebarArea)
+                    if (!inSidebarArea && !inQuickSettingsBar)
                         screenState.sidebar = false;
                 } else if (showSidebarHover) {
                     // If hovering over sidebar area while in shortcut mode, transition to hover control
@@ -232,8 +279,8 @@ CustomMouseArea {
                 screenState.dashboard = false;
         }
 
-        // Show utilities on hover
-        const showUtilities = Config.utilities.showOnHover && inBottomPanel(panels.utilities, x, y, true);
+        // Show utilities on hover (disabled in bottom mode where quick settings icon triggers it)
+        const showUtilities = !onBottom && Config.utilities.showOnHover && inBottomPanel(panels.utilities, x, y, true);
 
         // Always update visibility based on hover if not in shortcut mode
         if (!utilitiesShortcutActive) {
@@ -244,9 +291,9 @@ CustomMouseArea {
         }
 
         // Show popouts on hover
-        if (x < bar.implicitWidth) {
-            bar.checkPopout(y);
-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
+        if (inBar(x, y)) {
+            bar.checkPopout(onBottom ? x : y);
+        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !(popouts.currentName === "activewindow" && popouts.appPopoutMode === "menu") && !inPopout(x, y)) {
             popouts.hasCurrent = false;
             bar.closeTray();
         }
@@ -323,7 +370,11 @@ CustomMouseArea {
         function onSidebarChanged() {
             if (root.screenState.sidebar) {
                 // Sidebar became visible, immediately check if this should be shortcut mode
-                const inSidebarArea = root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY) || root.inRightPanel(root.panels.sessionWrapper, root.mouseX, root.mouseY) || root.inRightPanel(root.panels.utilities, root.mouseX, root.mouseY);
+                // Hovering the quick settings icon in bottom mode opens in hover mode, not shortcut mode
+                const inSidebarArea = root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY)
+                    || root.inRightPanel(root.panels.sessionWrapper, root.mouseX, root.mouseY)
+                    || root.inRightPanel(root.panels.utilities, root.mouseX, root.mouseY)
+                    || (root.onBottom && root.inBar(root.mouseX, root.mouseY));
                 if (!inSidebarArea)
                     root.sidebarShortcutActive = true;
             } else {

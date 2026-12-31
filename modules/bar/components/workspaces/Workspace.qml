@@ -182,6 +182,7 @@ Item {
         Loader {
             id: indicator
 
+            rotation: MizenLayout.isHorizontal ? 90 : 0
             Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
             Layout.preferredHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.small
             sourceComponent: {
@@ -228,6 +229,7 @@ Item {
                     required property int index // Needed, LazyListView will fail to set it if it doesn't exist
 
                     grade: 0
+                    rotation: MizenLayout.isHorizontal ? 90 : 0
                     horizontalAlignment: Text.AlignHCenter
                     text: Icons.getAppCategoryIcon(modelData.lastIpcObject.class, "terminal")
                     color: root.onOtherMonitor ? root.offMonitorColour : Colours.palette.onSurfaceVariant

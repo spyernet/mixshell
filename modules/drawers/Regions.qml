@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.modules.bar as Bar
+import qs.services
 
 Region {
     id: root
@@ -14,11 +15,15 @@ Region {
 
     readonly property real borderThickness: win.contentItem.Config.border.thickness
     readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
+    readonly property real barLeft: MizenLayout.barPosition === "left" ? bar.clampedWidth : clampedThickness
+    readonly property real barRight: MizenLayout.barPosition === "right" ? bar.clampedWidth : clampedThickness
+    readonly property real barTop: clampedThickness
+    readonly property real barBottom: MizenLayout.barPosition === "bottom" ? Math.max(clampedThickness, bar.implicitHeight) : clampedThickness
 
-    x: bar.clampedWidth + win.dragMaskPadding
-    y: clampedThickness + win.dragMaskPadding
-    width: win.width - bar.clampedWidth - clampedThickness - win.dragMaskPadding * 2
-    height: win.height - clampedThickness * 2 - win.dragMaskPadding * 2
+    x: barLeft + win.dragMaskPadding
+    y: barTop + win.dragMaskPadding
+    width: win.width - barLeft - barRight - win.dragMaskPadding * 2
+    height: win.height - barTop - barBottom - win.dragMaskPadding * 2
     intersection: Intersection.Xor
 
     R {
@@ -30,7 +35,7 @@ Region {
     R {
         panel: root.panels.launcher
         y: root.win.height - height
-        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
+        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.barBottom
     }
 
     R {
@@ -46,7 +51,7 @@ Region {
 
         panel: root.panels.sidebar
         x: root.win.width - width
-        width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.borderThickness
+        width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.barRight
     }
 
     R {
@@ -64,19 +69,22 @@ Region {
     R {
         panel: root.panels.utilities
         y: root.win.height - height
-        height: panel.height * (1 - root.panels.utilities.offsetScale) + root.borderThickness
+        height: panel.height * (1 - root.panels.utilities.offsetScale) + root.barBottom
     }
 
     R {
         panel: root.panels.popoutsWrapper
-        width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
+        x: MizenLayout.barPosition === "right" ? root.win.width - root.barRight - width : panel.x + root.barLeft
+        y: MizenLayout.barPosition === "bottom" ? root.win.height - root.barBottom - height : panel.y + root.barTop
+        width: panel.width
+        height: panel.height
     }
 
     component R: Region {
         required property Item panel
 
-        x: panel.x + root.bar.implicitWidth
-        y: panel.y + root.borderThickness
+        x: panel.x + root.barLeft
+        y: panel.y + root.barTop
         width: panel.width
         height: panel.height
         intersection: Intersection.Subtract

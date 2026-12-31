@@ -12,6 +12,7 @@ import qs.modules.sidebar as Sidebar
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.toasts as Toasts
+import qs.services
 
 Item {
     id: root
@@ -37,7 +38,11 @@ Item {
 
     anchors.fill: parent
     anchors.margins: borderThickness
-    anchors.leftMargin: bar.implicitWidth
+    anchors.leftMargin: MizenLayout.barPosition === "left" ? bar.implicitWidth : borderThickness
+    anchors.rightMargin: MizenLayout.barPosition === "right" ? bar.implicitWidth : borderThickness
+    anchors.topMargin: borderThickness
+    anchors.bottomMargin: MizenLayout.barPosition === "bottom" ? bar.implicitHeight : borderThickness
+    clip: true
 
     Item {
         id: osdWrapper

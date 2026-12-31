@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.components
 import qs.services
 
-ColumnLayout {
+GridLayout {
     id: root
 
     required property color colour
@@ -13,7 +13,9 @@ ColumnLayout {
     property real capsHeight: Hypr.capsLock ? capslockIcon.implicitHeight : 0
     property real numHeight: Hypr.numLock ? numlockIcon.implicitHeight : 0
 
-    spacing: Math.round(gap)
+    columns: MizenLayout.isHorizontal ? 2 : 1
+    rowSpacing: Math.round(gap)
+    columnSpacing: Math.round(gap)
 
     Behavior on gap {
         Anim {
@@ -34,8 +36,8 @@ ColumnLayout {
     }
 
     Item {
-        implicitWidth: capslockIcon.implicitWidth
-        implicitHeight: Math.round(root.capsHeight)
+        implicitWidth: MizenLayout.isHorizontal ? Math.round(capslockIcon.implicitWidth * root.capsHeight / Math.max(1, capslockIcon.implicitHeight)) : capslockIcon.implicitWidth
+        implicitHeight: MizenLayout.isHorizontal ? capslockIcon.implicitHeight : Math.round(root.capsHeight)
 
         MaterialIcon {
             id: capslockIcon
@@ -63,8 +65,8 @@ ColumnLayout {
     }
 
     Item {
-        implicitWidth: numlockIcon.implicitWidth
-        implicitHeight: Math.round(root.numHeight)
+        implicitWidth: MizenLayout.isHorizontal ? Math.round(numlockIcon.implicitWidth * root.numHeight / Math.max(1, numlockIcon.implicitHeight)) : numlockIcon.implicitWidth
+        implicitHeight: MizenLayout.isHorizontal ? numlockIcon.implicitHeight : Math.round(root.numHeight)
 
         MaterialIcon {
             id: numlockIcon

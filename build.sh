@@ -86,7 +86,7 @@ if [[ -d "$ROOT_DIR/third_party/hyprland" ]] && command -v pkg-config >/dev/null
             -DCMAKE_PREFIX_PATH="$MIX_PREFIX" \
             -DCMAKE_C_FLAGS_RELEASE="$PORTABLE_FLAGS" \
             -DCMAKE_CXX_FLAGS_RELEASE="$PORTABLE_FLAGS" \
-            -DNO_UWSM=ON -DNO_HYPRPM=ON -DNO_XWAYLAND=ON
+            -DNO_UWSM=ON -DNO_HYPRPM=ON -DNO_XWAYLAND=OFF
         PATH="$MIX_PREFIX/bin:$PATH" cmake --build "$BUILD_DIR/hyprland" --parallel 4
         PATH="$MIX_PREFIX/bin:$PATH" cmake --install "$BUILD_DIR/hyprland"
     else
@@ -118,7 +118,7 @@ if [[ ";${ENABLE_MODULES};" == *";plugin;"* ]]; then
             -DVERSION="$VERSION" \
             -DINSTALL_SUDOERS=OFF \
             -DCMAKE_CXX_FLAGS_RELEASE="$PORTABLE_FLAGS" \
-            -DFETCHCONTENT_SOURCE_DIR_M3COLOURS="$ROOT_DIR/plugin/3rdparty/m3colours"
+            -DFETCHCONTENT_SOURCE_DIR_M3COLOURS="$ROOT_DIR/plugin/3rdparty/mizen-m3colours"
         cmake --build "$BUILD_DIR/caelestia-lib" --parallel
         cmake --install "$BUILD_DIR/caelestia-lib"
     fi
@@ -159,8 +159,16 @@ if [[ -f "$ROOT_DIR/launcher/mix.cpp" ]]; then
     [[ -d "$MIX_PREFIX/lib" ]] && cp -a "$MIX_PREFIX/lib/"*.so* "$DIST_STAGE/lib/" 2>/dev/null || true
     [[ -d "$DEPS_PREFIX/lib" ]] && cp -a "$DEPS_PREFIX/lib/"*.so* "$DIST_STAGE/lib/" 2>/dev/null || true
 
-    # Bundle MixShell QML modules & backing libraries
+    # Bundle mizenhost & mizencore (replaces qs/quickshell completely)
+    MIZEN_HOST_SRC="${MIZEN_HOST_BIN:-$HOME/.local/bin/mizenhost}"
+    [[ -x "$ROOT_DIR/../mizencore/mizenhost/build/mizenhost" ]] && MIZEN_HOST_SRC="$ROOT_DIR/../mizencore/mizenhost/build/mizenhost"
+    [[ -x "$MIZEN_HOST_SRC" ]] && cp -f "$MIZEN_HOST_SRC" "$DIST_STAGE/bin/mizenhost" && chmod +x "$DIST_STAGE/bin/mizenhost"
+    MIZEN_CORE_SRC="${MIZEN_CORE_BIN:-$HOME/.local/bin/mizencore}"
+    [[ -x "$MIZEN_CORE_SRC" ]] && cp -f "$MIZEN_CORE_SRC" "$DIST_STAGE/bin/mizencore" && chmod +x "$DIST_STAGE/bin/mizencore"
+
+    # Bundle MixShell QML modules & backing libraries (including deps-prefix QML plugins like M3Shapes & Caelestia.Ipc)
     [[ -d "$BUILD_DIR/qml" ]] && cp -a "$BUILD_DIR/qml/." "$DIST_STAGE/qml/"
+    [[ -d "$DEPS_PREFIX/lib/qt6/qml" ]] && cp -a "$DEPS_PREFIX/lib/qt6/qml/." "$DIST_STAGE/qml/"
     find "$BUILD_DIR/plugin/src" -name "*.so" -exec cp -a {} "$DIST_STAGE/lib/" \; 2>/dev/null || true
 
     # Bundle optimized default Hyprland config
@@ -170,6 +178,15 @@ if [[ -f "$ROOT_DIR/launcher/mix.cpp" ]]; then
     for item in shell.qml components config daemons modules services utils assets i18n; do
         [[ -e "$ROOT_DIR/$item" ]] && cp -a "$ROOT_DIR/$item" "$DIST_STAGE/share/mixshell/"
     done
+
+    # Collect license texts and generate THIRD_PARTY_NOTICES.md
+    if [[ -x "$ROOT_DIR/scripts/collect-licenses.sh" ]]; then
+        echo "==> Collecting licenses & THIRD_PARTY_NOTICES.md"
+        "$ROOT_DIR/scripts/collect-licenses.sh" "$DIST_STAGE/licenses"
+    elif [[ -f "$ROOT_DIR/scripts/collect-licenses.sh" ]]; then
+        echo "==> Collecting licenses & THIRD_PARTY_NOTICES.md"
+        bash "$ROOT_DIR/scripts/collect-licenses.sh" "$DIST_STAGE/licenses"
+    fi
 
     # Compress staged bundle into a single self-extracting executable
     PAYLOAD_TMP="$BUILD_DIR/mix-payload.tar"

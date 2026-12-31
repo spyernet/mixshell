@@ -18,6 +18,10 @@ https://github.com/user-attachments/assets/0840f496-575c-4ca6-83a8-87bb01a85c5f
 - Window manager: [`Hyprland`](https://hypr.land)
 - Dots: [`caelestia`][dots-repo]
 
+## Licensing & Third-Party Notices
+
+MixShell is licensed under **GPL-3.0** (`LICENSE`). See [`NOTICE.md`](NOTICE.md), [`DEPENDENCIES.md`](DEPENDENCIES.md), and [`licenses/THIRD_PARTY_NOTICES.md`](licenses/THIRD_PARTY_NOTICES.md) for full component and third-party license details (including the clean-room Apache-2.0 `mizen-m3colours` replacement). Run `./scripts/check-licenses.sh` to verify license compliance and refresh `licenses/`.
+
 ## Installation
 
 > [!NOTE]

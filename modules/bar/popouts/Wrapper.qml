@@ -27,6 +27,9 @@ Item {
 
     property alias currentName: popoutState.currentName
     property alias hasCurrent: popoutState.hasCurrent
+    property alias appTarget: popoutState.appTarget
+    property alias appPopoutMode: popoutState.appPopoutMode
+    property alias activeWindowDock: popoutState.activeWindowDock
     property real currentCenter
 
     property string detachedMode
@@ -59,6 +62,7 @@ Item {
     function close(): void {
         hasCurrent = false;
         detachedMode = "";
+        appPopoutMode = "preview";
     }
 
     implicitWidth: nonAnimWidth
@@ -151,6 +155,8 @@ Item {
     }
 
     Behavior on implicitWidth {
+        enabled: !MizenLayout.isHorizontal || root.offsetScale < 1
+
         Anim {
             duration: root.animLength
             easing: root.animCurve
@@ -158,7 +164,7 @@ Item {
     }
 
     Behavior on implicitHeight {
-        enabled: root.offsetScale < 1
+        enabled: MizenLayout.isHorizontal || root.offsetScale < 1
 
         Anim {
             duration: root.animLength
